@@ -1,0 +1,257 @@
+
+<style>
+  .panel{background:#1a1a1a;border:3px solid #444;border-radius:6px;padding:20px;font-family:monospace;user-select:none}
+  .panel-header{background:#2a2a2a;border:1px solid #555;border-radius:4px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .panel-title{color:#aaa;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .panel-id{color:#666;font-size:11px}
+  .breaker-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .breaker{background:#2c2c2c;border:1px solid #555;border-radius:4px;padding:8px 10px;cursor:pointer;transition:all 0.15s;min-width:72px;text-align:center}
+  .breaker:hover{border-color:#888}
+  .breaker.on{border-color:#3a7a3a}
+  .breaker.on .b-switch{background:#2d6a2d}
+  .breaker.on .b-switch::after{transform:translateY(14px);background:#4caf50}
+  .breaker.off .b-switch{background:#5a2a2a}
+  .breaker.off .b-switch::after{transform:translateY(0px);background:#c0392b}
+  .breaker.tripped{border-color:#8a6a00;animation:trip-flash 0.5s ease 3}
+  .breaker.tripped .b-switch{background:#5a4a00}
+  .breaker.tripped .b-switch::after{transform:translateY(7px);background:#f39c12}
+  @keyframes trip-flash{0%,100%{border-color:#8a6a00}50%{border-color:#f39c12}}
+  .b-switch{width:22px;height:40px;border-radius:3px;margin:0 auto 6px;position:relative;transition:background 0.2s}
+  .b-switch::after{content:'';position:absolute;left:3px;right:3px;height:18px;border-radius:2px;transition:transform 0.2s,background 0.2s;top:3px}
+  .b-label{color:#999;font-size:10px;line-height:1.3}
+  .b-amps{color:#666;font-size:9px}
+  .b-load{font-size:9px;margin-top:3px}
+  .load-on{color:#4caf50}
+  .load-off{color:#555}
+  .load-trip{color:#f39c12}
+  .bus-bar{height:12px;background:#333;border:1px solid #555;border-radius:2px;margin:12px 0;position:relative;display:flex;align-items:center;justify-content:center}
+  .bus-bar.hot{background:#3a1a1a;border-color:#8a3a3a}
+  .bus-label{font-size:9px;letter-spacing:1px;text-transform:uppercase}
+  .bus-label.hot{color:#c0392b}
+  .bus-label.neutral{color:#555}
+  .meters-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .meter{background:#111;border:1px solid #333;border-radius:4px;padding:8px;text-align:center}
+  .meter-val{font-size:18px;font-weight:500;font-family:monospace}
+  .meter-unit{font-size:9px;color:#666;margin-top:2px;letter-spacing:1px;text-transform:uppercase}
+  .volt{color:#3498db}
+  .amp{color:#e74c3c}
+  .freq{color:#9b59b6}
+  .pf{color:#2ecc71}
+  .indicator-row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  .indicator{display:flex;align-items:center;gap:6px;background:#111;border:1px solid #333;border-radius:4px;padding:6px 10px;font-size:10px;color:#888}
+  .led{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .led.green{background:#2d7a2d}
+  .led.green.active{background:#4caf50;box-shadow:0 0 6px #4caf5088}
+  .led.red{background:#5a1a1a}
+  .led.red.active{background:#e74c3c;box-shadow:0 0 6px #e74c3c88}
+  .led.amber{background:#5a4a00}
+  .led.amber.active{background:#f39c12;box-shadow:0 0 6px #f39c1288}
+  .led.blue{background:#1a3a5a}
+  .led.blue.active{background:#3498db;box-shadow:0 0 6px #3498db88}
+  .wire-canvas{display:block;margin:8px 0;border-radius:4px;overflow:hidden}
+  .controls-bar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .ctrl-btn{background:#2a2a2a;border:1px solid #555;color:#aaa;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:11px;font-family:monospace;letter-spacing:1px;transition:all 0.15s}
+  .ctrl-btn:hover{background:#333;color:#fff;border-color:#888}
+  .ctrl-btn.danger{border-color:#8a3a3a;color:#c0392b}
+  .ctrl-btn.danger:hover{background:#3a1a1a;color:#e74c3c}
+  .log-box{background:#0a0a0a;border:1px solid #333;border-radius:4px;padding:8px;margin-top:10px;height:80px;overflow-y:auto;font-size:10px;color:#666;line-height:1.6}
+  .log-box .log-ok{color:#4caf50}
+  .log-box .log-warn{color:#f39c12}
+  .log-box .log-err{color:#e74c3c}
+  .log-box .log-info{color:#3498db}
+</style>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Main Distribution Panel</span>
+    <span class="panel-id">MDP-A · 120/240V · 200A</span>
+  </div>
+
+  <div class="meters-row">
+    <div class="meter"><div class="meter-val volt" id="m-volt">240</div><div class="meter-unit">Volts</div></div>
+    <div class="meter"><div class="meter-val amp" id="m-amp">0</div><div class="meter-unit">Amps</div></div>
+    <div class="meter"><div class="meter-val freq" id="m-freq">60.0</div><div class="meter-unit">Hz</div></div>
+    <div class="meter"><div class="meter-val pf" id="m-pf">0.97</div><div class="meter-unit">Power factor</div></div>
+  </div>
+
+  <div class="bus-bar hot"><span class="bus-label hot">Line A — hot bus · 120V</span></div>
+
+  <div class="breaker-row" id="breakers-a"></div>
+
+  <div class="bus-bar hot" style="background:#1a1a3a;border-color:#3a3a8a"><span class="bus-label" style="color:#5555cc">Line B — hot bus · 120V</span></div>
+
+  <div class="breaker-row" id="breakers-b"></div>
+
+  <div class="bus-bar"><span class="bus-label neutral">Neutral / Ground bus</span></div>
+
+  <div class="indicator-row" id="indicators"></div>
+
+  <div class="controls-bar">
+    <button class="ctrl-btn" onclick="allOn()">All ON</button>
+    <button class="ctrl-btn danger" onclick="allOff()">All OFF</button>
+    <button class="ctrl-btn" onclick="resetTripped()">Reset tripped</button>
+    <button class="ctrl-btn" onclick="simulateFault()">Simulate fault</button>
+    <button class="ctrl-btn" onclick="toggleMainBreaker()">Main breaker</button>
+  </div>
+
+  <div class="log-box" id="logBox"></div>
+</div>
+
+<script>
+const breakerDefs = [
+  {id:'b1',label:'Kitchen',amps:20,load:18,line:'a'},
+  {id:'b2',label:'HVAC',amps:30,load:28,line:'a'},
+  {id:'b3',label:'Laundry',amps:20,load:14,line:'a'},
+  {id:'b4',label:'Lights 1',amps:15,load:6,line:'a'},
+  {id:'b5',label:'Lights 2',amps:15,load:8,line:'a'},
+  {id:'b6',label:'Garage',amps:20,load:5,line:'b'},
+  {id:'b7',label:'Workshop',amps:30,load:22,line:'b'},
+  {id:'b8',label:'Office',amps:20,load:12,line:'b'},
+  {id:'b9',label:'Outdoor',amps:20,load:3,line:'b'},
+  {id:'b10',label:'Water Htr',amps:30,load:27,line:'b'},
+];
+
+let state = {};
+let mainOn = true;
+let tick = 0;
+
+breakerDefs.forEach(b => { state[b.id] = 'on'; });
+
+function log(msg, type='info') {
+  const box = document.getElementById('logBox');
+  const now = new Date();
+  const ts = now.toTimeString().split(' ')[0];
+  const div = document.createElement('div');
+  div.className = 'log-' + type;
+  div.textContent = `[${ts}] ${msg}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (box.children.length > 40) box.removeChild(box.firstChild);
+}
+
+function renderBreakers() {
+  ['a','b'].forEach(line => {
+    const container = document.getElementById('breakers-' + line);
+    container.innerHTML = '';
+    breakerDefs.filter(b => b.line === line).forEach(b => {
+      const st = state[b.id];
+      const active = st === 'on' && mainOn;
+      const loadPct = active ? Math.round((b.load / b.amps) * 100) : 0;
+      let loadColor = 'load-off';
+      if (active) loadColor = loadPct > 85 ? 'load-trip' : 'load-on';
+      const el = document.createElement('div');
+      el.className = `breaker ${st}`;
+      el.id = 'br-' + b.id;
+      el.innerHTML = `
+        <div class="b-switch"></div>
+        <div class="b-label">${b.label}</div>
+        <div class="b-amps">${b.amps}A</div>
+        <div class="b-load ${loadColor}">${active ? loadPct+'%' : '—'}</div>
+      `;
+      el.onclick = () => toggleBreaker(b.id);
+      container.appendChild(el);
+    });
+  });
+}
+
+function toggleBreaker(id) {
+  if (!mainOn) { log('Main breaker is OFF — cannot toggle', 'warn'); return; }
+  const prev = state[id];
+  if (prev === 'tripped') { state[id] = 'off'; log(`Breaker ${id} reset → OFF`, 'info'); }
+  else if (prev === 'off') { state[id] = 'on'; log(`Breaker ${id} → ON`, 'ok'); }
+  else { state[id] = 'off'; log(`Breaker ${id} → OFF`, 'info'); }
+  renderBreakers();
+  updateMeters();
+}
+
+function allOn() {
+  if (!mainOn) { log('Main breaker is OFF', 'warn'); return; }
+  breakerDefs.forEach(b => { if (state[b.id] !== 'tripped') state[b.id] = 'on'; });
+  log('All available breakers → ON', 'ok');
+  renderBreakers(); updateMeters();
+}
+
+function allOff() {
+  breakerDefs.forEach(b => { if (state[b.id] !== 'tripped') state[b.id] = 'off'; });
+  log('All breakers → OFF', 'warn');
+  renderBreakers(); updateMeters();
+}
+
+function resetTripped() {
+  let count = 0;
+  breakerDefs.forEach(b => { if (state[b.id] === 'tripped') { state[b.id] = 'off'; count++; } });
+  log(count > 0 ? `${count} tripped breaker(s) reset → OFF` : 'No tripped breakers', count > 0 ? 'ok' : 'info');
+  renderBreakers(); updateMeters();
+}
+
+function simulateFault() {
+  const candidates = breakerDefs.filter(b => state[b.id] === 'on');
+  if (!candidates.length) { log('No active breakers to fault', 'warn'); return; }
+  const b = candidates[Math.floor(Math.random() * candidates.length)];
+  state[b.id] = 'tripped';
+  log(`FAULT: Breaker ${b.id} (${b.label}) tripped — overcurrent detected!`, 'err');
+  renderBreakers(); updateMeters();
+}
+
+function toggleMainBreaker() {
+  mainOn = !mainOn;
+  log(`Main breaker → ${mainOn ? 'ON' : 'OFF'}`, mainOn ? 'ok' : 'err');
+  updateMeters(); renderBreakers(); updateIndicators();
+}
+
+function updateMeters() {
+  const totalLoad = breakerDefs.reduce((sum, b) => {
+    return sum + (state[b.id] === 'on' && mainOn ? b.load : 0);
+  }, 0);
+  const volt = mainOn ? (238 + Math.round(Math.random() * 4)) : 0;
+  const freq = mainOn ? (59.8 + Math.round(Math.random() * 4) / 10) : 0;
+  const pf = mainOn ? (0.95 + Math.round(Math.random() * 4) / 100) : 0;
+  document.getElementById('m-volt').textContent = volt;
+  document.getElementById('m-amp').textContent = totalLoad;
+  document.getElementById('m-freq').textContent = freq.toFixed(1);
+  document.getElementById('m-pf').textContent = pf.toFixed(2);
+}
+
+function updateIndicators() {
+  const hasTripped = breakerDefs.some(b => state[b.id] === 'tripped');
+  const totalLoad = breakerDefs.reduce((s,b) => s + (state[b.id]==='on'&&mainOn?b.load:0), 0);
+  const overload = totalLoad > 160;
+
+  const defs = [
+    {label:'Power OK', cls:'green', active: mainOn},
+    {label:'Ground fault', cls:'red', active: hasTripped},
+    {label:'Overload', cls:'amber', active: overload},
+    {label:'Comm link', cls:'blue', active: true},
+  ];
+
+  const row = document.getElementById('indicators');
+  row.innerHTML = '';
+  defs.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'indicator';
+    el.innerHTML = `<div class="led ${d.cls} ${d.active ? 'active' : ''}"></div><span>${d.label}</span>`;
+    row.appendChild(el);
+  });
+}
+
+function liveFlicker() {
+  tick++;
+  if (tick % 4 === 0) {
+    const volt = document.getElementById('m-volt');
+    const cur = parseInt(volt.textContent);
+    if (cur > 0) volt.textContent = cur + (Math.random() > 0.5 ? 1 : -1);
+  }
+  if (tick % 7 === 0) {
+    const freq = document.getElementById('m-freq');
+    const cur = parseFloat(freq.textContent);
+    if (cur > 0) freq.textContent = Math.max(59.5, Math.min(60.5, cur + (Math.random() - 0.5) * 0.1)).toFixed(1);
+  }
+}
+
+renderBreakers();
+updateMeters();
+updateIndicators();
+log('Panel initialized — MDP-A online', 'ok');
+log('System voltage nominal · All circuits active', 'info');
+setInterval(liveFlicker, 800);
+</script>
